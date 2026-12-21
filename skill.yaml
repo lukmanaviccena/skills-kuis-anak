@@ -1,0 +1,5 @@
+name: kuis_anak
+title: "Kuis matematika anak SD"
+description: "Buat video kuis matematika SD vertikal 9:16 dengan pilihan A/B, narasi Indonesia, subtitle karaoke dan hitung mundur. Gunakan juga untuk naskah kuis atau revisi video kuis di Muse."
+category: Media
+include_in_prompt: true

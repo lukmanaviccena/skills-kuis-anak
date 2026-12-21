@@ -1,0 +1,16 @@
+{
+  "name": "kuis-anak-remotion",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "bash scripts/render.sh"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.551",
+    "@types/react": "19.3.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.551",
+    "typescript": "7.1.2"
+  }
+}
