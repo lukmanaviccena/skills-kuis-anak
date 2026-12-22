@@ -481,7 +481,7 @@ const Stage: React.FC<{ id: SceneId; bg: 'sun' | 'night' | 'pink' }> = ({ id, bg
 type Hit = [number, string, number, number?]; // [abs second, file, volume, max seconds]
 const S = START;
 const c = CUE;
-// SFX stay under the voice: accents on the spoken anchor words, the loud ones only after the last word.
+// SFX stay under the voice: accents on the spoken anchor words, a riser under the last two seconds, the loud ones only after the last word.
 const SFX: Hit[] = [
   ...SCENES.map((s, i): Hit => [S[s.id], i % 2 ? 'whoosh2.wav' : 'whoosh.mp3', 0.4]),
   [S.hook + c.hook.h1, 'pop.mp3', 0.5], [S.hook + c.hook.h2, 'pop.mp3', 0.5],

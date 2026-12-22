@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFilter
 sheet = Image.open(sys.argv[1]).convert('RGB'); out = sys.argv[2]
 grid = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 panels = [(int(n) - 1, name) for n, name in (p.split(':') for p in (sys.argv[4] if len(sys.argv) > 4 else '1:jempol,5:kedip,7:hati').split(','))]
-if not 1 <= grid <= min(sheet.size) or sheet.width != sheet.height:
+if not 1 <= grid <= min(sheet.size) or sheet.width != sheet.height or sheet.width % grid:
     sys.exit('Gunakan lembar persegi dan ukuran grid yang valid')
 if len({name for _, name in panels}) != len(panels):
     sys.exit('Nama ekspresi tidak boleh duplikat')

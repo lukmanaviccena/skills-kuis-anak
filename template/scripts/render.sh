@@ -14,7 +14,7 @@ for file in node_modules/.bin/{remotion,tsc} public/voice.mp3 src/words.json \
 done
 mkdir -p work/tmp previews exports
 export TMPDIR="$PWD/work/tmp" TMP="$PWD/work/tmp" TEMP="$PWD/work/tmp"
-node_modules/.bin/tsc --noEmit --jsx react-jsx --esModuleInterop --resolveJsonModule --target es2023 --lib es2023,dom,dom.iterable --module esnext --moduleResolution bundler --strict --skipLibCheck src/index.ts
+node_modules/.bin/tsc --noEmit -p .
 args=(--browser-executable="$REMOTION_BROWSER_PATH" --gl=swangle --timeout=120000)
 if [[ ${1:-} == still ]]; then
   [[ $# == 2 && ${2:-} =~ ^[0-9]+$ ]] || { echo 'Contoh: bash scripts/render.sh still 24' >&2; exit 2; }
