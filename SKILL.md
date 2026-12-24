@@ -1,17 +1,17 @@
 # Kuis matematika anak SD untuk Muse
 
 - Baca video_production dan adapter Remotion lewat muse.skill_search. Gunakan setup persisten di ~/workspace/production-video, bukan instalasi baru. Untuk naskah saja, berhenti setelah menulis naskah.
-- Satu soal, dua pilihan A/B, tujuh adegan, 1080×1920 pada 30 fps, sekitar 20–25 detik. Jangan ungkap jawaban di layar, suara atau deskripsi. Tanpa watermark. Narasi wajib. Jangan memakai layanan berbayar, mengunggah data atau memublikasikan hasil tanpa izin.
+- Satu soal, dua pilihan A/B, tujuh adegan, 1080×1920 pada 30 fps, target 27–32 detik. Jangan ungkap jawaban di layar, suara atau deskripsi. Tanpa watermark. Narasi wajib. Jangan memakai layanan berbayar, mengunggah data atau memublikasikan hasil tanpa izin.
 
 ## Alur adegan (kenapa urutannya begini)
-Setiap adegan berlangsung sekitar 2–4 detik. Saat narator menyebut pilihan, kartu yang sesuai muncul.
+Jangan mengejar tempo cepat. Bacakan dengan jelas dan beri ruang setelah pertanyaan. Saat narator menyebut pilihan, kartu yang sesuai muncul.
 
 | # | Adegan | Latar | Isi (muncul saat kata diucapkan) | Fungsi |
 |---|---|---|---|---|
 | 1 | hook | kuning garis | ubin kalkulator jatuh, "JAGO" lalu "BERHITUNG?" | tantangan ke harga diri anak |
 | 2 | soal | ungu malam | "HASIL DARI", angka pertama menghitung naik, "x 8 ?" + ledakan cincin saat angka kedua disebut | soal dibangun bertahap |
 | 3 | pilihan | pink polkadot | kartu dikocok, kartu A mendarat saat "56", kartu B saat "54" | momen "dibagikan kartu" |
-| 4 | pikir | ungu malam | "JANGAN BURU-BURU!", stopwatch 3-2-1 ikut suara; musik turun, pad + detak jam | ketegangan, anak sempat berpikir |
+| 4 | pikir | ungu malam | "JANGAN BURU-BURU!", soal dan dua kartu tetap terlihat, jeda berpikir minimal 2 detik setelah “buru-buru”, stopwatch 3–2–1 masing-masing satu detik; musik turun, pad + detak jam | ketegangan, anak sempat berpikir |
 | 5 | likeA | kuning | tombol Like YouTube asli (mode gelap), kartu mini A; kursor mengetuk saat "tekan", jempol terisi saat "Like" diucapkan | pemungutan suara A |
 | 6 | subB | ungu | tombol Subscribe putih YouTube asli, diketuk saat "tekan" lalu berubah jadi "Subscribed" abu-abu dengan lonceng berdering | pemungutan suara B |
 | 7 | akhir | pink | "MANA PILIHANMU?", kartu A/B melompat saat disebut; setelah kata terakhir: konfeti, terompet, "yey" | puncak (peak-end), lalu video berulang |
@@ -58,33 +58,49 @@ ln -s "$P/templates/remotion/node_modules" node_modules
 
 3. Siapkan aset dalam project:
    - Gunakan karakter pilihan pengguna untuk project ini. Jika belum ditentukan, tanyakan karakter yang diinginkan sebelum menyiapkan gambar. Jangan otomatis memakai karakter dari project lain. Salin tujuh PNG pilihan pengguna ke public/guru/ dalam project, bukan ke template. Jika belum ada gambar, tawarkan pembuatan tujuh ekspresi dan tunggu izin.
-   - Salin TTF lokal dari $P/fonts/ ke public/fonts/. Nama tujuan QuizDisplay.ttf untuk Lilita One atau Bangers, QuizSubtitle.ttf untuk Fredoka 700 atau variabel, QuizButton.ttf untuk Roboto Medium atau Poppins Semibold. Catat font dan bobot yang dipakai di project.json. Jangan mengunduh font saat render.
-   - Gunakan musik dan SFX bawaan. Untuk penggantian, pilih audio yang disetujui dari katalog lokal dan pertahankan nama serta format file.
-   - Simpan suara sebagai public/voice.mp3. Konversi input non-MP3 dengan FFmpeg. Jangan mengubah rekaman asli.
+   - Jalankan `"$P/python-venv/bin/python" scripts/fonts.py` dari project untuk menyalin TTF yang cocok dari CORE. Jika ada yang belum tersedia, salin TTF lokal dari $P/fonts/ ke public/fonts/. Nama tujuan QuizDisplay.ttf untuk Lilita One atau Bangers, QuizSubtitle.ttf untuk Fredoka 700 atau variabel, QuizButton.ttf untuk Roboto Medium atau Poppins Semibold. Catat font dan bobot yang dipakai di project.json. Jangan mengunduh font saat render.
+   - Periksa template/ASET.md dan izin setiap berkas sebelum produksi. Bawaan bukan bukti lisensi. Jika belum terverifikasi, minta bukti atau pengganti yang diizinkan. Gunakan nama dan format yang sama di salinan project.
+   - Simpan rekaman asli di assets/ tanpa mengubah isinya. Contoh berikut memakai assets/narasi.mp3. Ganti nama input sesuai lampiran, jangan ubah ekstensi saja.
 
-4. Transkripsikan melalui Faster Whisper Tiny CPU. Jalankan dari root project. Bila narasi berubah, arsipkan src/words.json lama ke work/ sebelum menjalankan ulang.
+4. Transkripsikan melalui Faster Whisper Tiny CPU. Ganti slug di setiap blok sesuai project. Bila narasi berubah, arsipkan assets/voice.wav, assets/words.json, public/voice.wav dan src/words.json ke folder revisi baru di work/.
 
 ```bash
 set -euo pipefail
 source "$HOME/workspace/production-video/config/production.env"
+cd "$P/projects/kuis-7-kali-8"
 export TMPDIR="$PWD/work/tmp" TMP="$PWD/work/tmp" TEMP="$PWD/work/tmp"
-test ! -e src/words.json
+test ! -e assets/words.json
+ffmpeg -nostdin -n -v error -i assets/narasi.mp3 -vn -ac 1 -ar 48000 -c:a pcm_s16le assets/voice.wav
 run=$(mktemp -d work/transcript.XXXXXXXX)
-ffmpeg -nostdin -n -v error -i public/voice.mp3 -vn -ac 1 -ar 16000 -c:a pcm_s16le "$run/voice.wav"
-"$P/python-venv/bin/python" scripts/words.py "$run/voice.wav" "$P/models/faster-whisper-tiny" src/words.json
+ffmpeg -nostdin -n -v error -i assets/voice.wav -vn -ac 1 -ar 16000 -c:a pcm_s16le "$run/voice.wav"
+"$P/python-venv/bin/python" scripts/words.py "$run/voice.wav" "$P/models/faster-whisper-tiny" assets/words.json
 ```
 
-- Cocokkan timestamp per kata dengan audio, terutama angka, operasi, A/B, buru-buru, Like dan Subscribe. Setiap entri memiliki t (awal dalam detik), e (akhir), x (kata). Perbaiki salah eja berdasarkan rekaman. Jangan mengarang waktu. Durasi video mengikuti kata terakhir ditambah 1,6 detik.
+- Cocokkan timestamp per kata dengan audio, terutama angka, operasi, A/B, buru-buru, Like dan Subscribe. Setiap entri memiliki t (awal dalam detik), e (akhir), x (kata). Perbaiki salah eja berdasarkan rekaman. Jangan mengarang waktu. Perbaiki assets/words.json sebelum menambahkan jeda. Pastikan pemisah kalimat dan angka tidak memotong suku kata. Jika Tiny menggabungkan 3, 2, 1 menjadi 321, pisahkan berdasarkan rekaman.
+
+- Jalankan penataan jeda pada audio dan transkrip bersama. Jangan mengubah kecepatan bicara. Script membuat public/voice.wav dan src/words.json. Waktu dihitung dari rekaman, dengan jeda tambahan supaya hook minimal 2,5 detik, soal 4 detik, pilihan 5 detik dan masing-masing ajakan 3,5 detik. Anak mendapat waktu berpikir 2 detik setelah “buru-buru”, dilanjutkan 3–2–1 pada interval satu detik. Penutup bertahan 2 detik setelah kata terakhir.
+
+```bash
+set -euo pipefail
+source "$HOME/workspace/production-video/config/production.env"
+cd "$P/projects/kuis-7-kali-8"
+"$P/python-venv/bin/python" scripts/pace.py
+```
+
+- Periksa audio hasilnya, terutama batas jeda dan hitungan. Jika terdengar kata terbelah, perbaiki waktu di assets/words.json, arsipkan kedua hasil pace, lalu ulangi. Jika hitungan asli lebih renggang dari satu detik, rekam ulang bagian itu. Jika rekaman panjang menyebabkan durasi di atas 32 detik, jangan memotong suara. Laporkan atau minta versi lebih ringkas.
 
 5. Periksa RAM dan hash browser sesuai state/browser-paths.json. Jangan menjalankan Whisper bersamaan dengan render. Jalankan dari project:
 
 ```bash
+set -euo pipefail
+source "$HOME/workspace/production-video/config/production.env"
+cd "$P/projects/kuis-7-kali-8"
 bash scripts/render.sh still 24
 ```
 
 - Periksa juga satu still menjelang akhir setiap adegan dengan mengganti 24 sesuai timestamp dan FPS. Cek teks tidak terpotong, ekspresi karakter sesuai, posisi angka dan subtitle terbaca. Hentikan jika RAM tidak aman. Jangan menurunkan resolusi tanpa persetujuan.
 - Jalankan **bash scripts/render.sh** untuk ekspor. Script memakai browser Remotion dari config/remotion.path, swangle, satu worker dan FFmpeg dengan target −14 LUFS. Jangan gunakan browser internal Muse atau mengunduh ulang browser. Bila browser gagal, laporkan kendala dan tawarkan versi native terpisah. Jangan menyebut fallback sebagai render Remotion.
-- Periksa hasil decode, metadata, sinkronisasi countdown dan volume. Ukur LUFS aktual menggunakan FFmpeg ebur128. Simpan judul, deskripsi dan 5–8 hashtag di exports/ tanpa jawaban. Salin hanya MP4 final dan berkas yang diminta ke ~/workspace/your_files/<slug>/. Untuk ZIP sumber sertakan aset, konfigurasi dan source, bukan node_modules, cache, work/ atau credential. Kerjakan batch berurutan.
+- Periksa hasil decode, metadata, sinkronisasi countdown dan volume. Tinjau work/render.*/qa.json. Script memeriksa hasil AAC sesudah normalisasi dua tahap, target −14 ±1 LUFS, puncak ≤−1,5 dBTP dan selisih maksimal satu frame. Tinjau freeze atau black frame di review sebelum mengirim. Guard memantau RAM, cgroup, swap dan disk untuk tiap proses, bukan pengganti pemeriksaan awal VM. Simpan judul, deskripsi dan 5–8 hashtag di exports/ tanpa jawaban. Salin hanya MP4 final dan berkas yang diminta ke ~/workspace/your_files/<slug>/. Untuk ZIP sumber sertakan aset, konfigurasi dan source, bukan node_modules, cache, work/ atau credential. Kerjakan batch berurutan.
 
 ## Mengubah tampilan
 - Warna hanya lewat token `C` di `src/data.ts` (TSX tanpa hex). Font: font lokal QuizDisplay untuk judul dan angka, Fredoka 700 untuk subtitle.

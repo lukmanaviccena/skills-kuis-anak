@@ -1,4 +1,4 @@
-// Per video: edit QUIZ, drop the voice in public/voice.mp3, rebuild src/words.json. Timing follows the voice.
+// Jalankan scripts/pace.py untuk menyelaraskan public/voice.wav dan src/words.json.
 import WORDS from './words.json';
 
 export type Op = '+' | '-' | 'x' | ':';
@@ -72,9 +72,12 @@ const iMana = find('pilihanmu', 'pilihanmu');
 const ak = { pilihanmu: at(iMana), A: at(find('a', 'A akhir')), B: at(find('b', 'B akhir')) };
 
 export const VOICE_END = W[W.length - 1].e;
-export const TAIL = 1.6; // after the last word: confetti + "yey", then the short loops
+export const TAIL = 2;
 export const DURATION = VOICE_END + TAIL;
 
+if (pik.c3 - at(iPik) < 1.999 || Math.abs(pik.c2 - pik.c3 - 1) > .001 || Math.abs(pik.c1 - pik.c2 - 1) > .001 || at(iLa) - pik.c1 < 1.119) {
+  throw new Error('Jeda hitung mundur salah. Jalankan scripts/pace.py pada rekaman asli.');
+}
 const LEAD = 0.12; // cut lands just before the first word of each line
 const starts = [0, at(iSoal), at(iPil), at(iPik), at(iLa), at(iSb), at(iAk)].map((t, i) => (i ? t - LEAD : 0));
 export const START = {} as Record<SceneId, number>;

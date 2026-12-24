@@ -2,6 +2,8 @@
 template/public/guru/*.png
 # Suara narasi + transkrip dibuat per video
 template/public/voice.mp3
+template/public/voice.wav
+template/assets/
 template/src/words.json
 node_modules/
 out/

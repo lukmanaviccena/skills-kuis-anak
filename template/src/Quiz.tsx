@@ -357,17 +357,26 @@ const Pilihan = () => {
 const Pikir = () => {
   const t = useT();
   const c = CUE.pikir;
-  const ticks = [c.c3, c.c2, c.c1];
+  const startFrame = Math.round(START.pikir * FPS);
+  const first = Math.round((START.pikir + c.c3) * FPS) - startFrame;
+  const ticks = [first, first + FPS, first + 2 * FPS].map((frame) => frame / FPS);
   const k = ticks.filter((x) => t >= x).length;
   const n = Math.max(1, 3 - Math.max(0, k - 1));
-  const nPop = k ? pop(t, ticks[k - 1], 8) : 0;
-  const left = interpolate(t, [c.c3, c.c1 + 0.7], [1, 0], clamp);
+  const nPop = k ? 0.8 + 0.2 * pop(t, ticks[k - 1], 8) : 0;
+  const left = interpolate(t, [ticks[0], ticks[2] + 1], [1, 0], clamp);
   const jolt = k ? Math.sin((t - ticks[k - 1]) * 40) * 8 * Math.max(0, 1 - (t - ticks[k - 1]) * 4) : 0;
   return (
     <>
-      <Ring x={540} y={540} r={240} at={0.1} color={C.ringFaint} />
-      <At y={540}><div style={{ ...drop(t, 0.05), rotate: `${jolt}deg` }}><Tile color={C.red} size={270}><Stopwatch left={left} n={n} nPop={nPop} /></Tile></div></At>
-      <At y={960}><Word text="JANGAN" at={c.jangan} size={180} /><Word text="BURU-BURU!" at={c.buru} size={150} color={C.yellow} /></At>
+      <At y={290} style={{ flexDirection: 'row', gap: 22 }}>
+        <Word text="JANGAN" at={c.jangan} size={68} />
+        <Word text="BURU-BURU!" at={c.buru} size={68} color={C.yellow} />
+      </At>
+      <At y={510} style={{ flexDirection: 'row', gap: 22, fontFamily: display, fontSize: Math.min(142, 970 / (String(QUIZ.a).length + String(QUIZ.b).length + 4)), color: C.white, whiteSpace: 'nowrap' }}>
+        {QUIZ.a}<OpGlyph op={QUIZ.op} size={96} color={C.mint} />{QUIZ.b} = ?
+      </At>
+      <At x={320} y={805}><Card label="A" value={A} size={254} /></At>
+      <At x={760} y={805}><Card label="B" value={B} size={254} /></At>
+      <At y={1130}><div style={{ ...drop(t, 0.05), rotate: `${jolt}deg` }}><Tile color={C.red} size={230}><Stopwatch left={left} n={n} nPop={nPop} /></Tile></div></At>
     </>
   );
 };
@@ -487,7 +496,7 @@ const SFX: Hit[] = [
   [S.hook + c.hook.h1, 'pop.mp3', 0.5], [S.hook + c.hook.h2, 'pop.mp3', 0.5],
   [S.soal + 0.05, 'pop.mp3', 0.5], [S.soal + c.soal.a - 0.35, 'digits.wav', 0.25, 0.55], [S.soal + c.soal.op, 'pop.mp3', 0.6], [S.soal + c.soal.b, 'point.wav', 0.35],
   [S.pilihan + c.pilihan.A, 'pop.mp3', 0.6], [S.pilihan + c.pilihan.B, 'pop.mp3', 0.6],
-  [S.pikir + 0.05, 'suspense.wav', 0.3], [S.pikir + c.pikir.c3, 'tick.wav', 0.4, c.pikir.c1 - c.pikir.c3 + 0.8],
+  [S.pikir + 0.05, 'suspense.wav', 0.3], [S.pikir + c.pikir.c3, 'tick.wav', 0.4, c.pikir.c1 - c.pikir.c3 + 1],
   [S.likeA + c.likeA.tekan + 0.2, 'coin.wav', 0.4],
   [S.subB + c.subB.tekan + 0.2, 'notif.wav', 0.5],
   [VOICE_END - 2.0, 'riser.mp3', 0.3], [VOICE_END + 0.05, 'horn.wav', 0.6], [VOICE_END + 0.25, 'yeyy.wav', 0.5],
@@ -510,7 +519,7 @@ export const Quiz: React.FC = () => (
         <Stage id={s.id} bg={s.bg} />
       </Sequence>
     ))}
-    <Audio src={staticFile('voice.mp3')} />
+    <Audio src={staticFile('voice.wav')} />
     <Audio src={staticFile('sfx/beat.mp3')} loop volume={musicVol} />
     <Sequence from={Math.round((S.pikir - 0.2) * FPS)} durationInFrames={Math.round((DUR.pikir + 0.2) * FPS)}>
       <Audio src={staticFile('sfx/pad.mp3')} volume={(f: number) => 0.3 * interpolate(f, [0, 8, (DUR.pikir - 0.4) * FPS, (DUR.pikir + 0.2) * FPS], [0, 1, 1, 0], clamp)} />
