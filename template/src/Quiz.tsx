@@ -2,8 +2,12 @@
 import React from 'react';
 import { AbsoluteFill, Audio, Img, Sequence, interpolate, spring, Easing, staticFile, useCurrentFrame, cancelRender, continueRender, delayRender } from 'remotion';
 import { C, FPS } from './data';
-import { QUIZ, SCENES, SUBW, START, DUR, CUE, DURATION, VOICE_END, Op, SceneId } from './soal';
+import { mode } from './audio.json';
+import { COUNTDOWN, QUIZ, SCENES, SUBW, START, DUR, CUE, DURATION, VOICE_END, Op, SceneId } from './soal';
 
+const S = START;
+const music = mode === 'voice-music' || mode === 'full';
+const effects = mode === 'voice-sfx' || mode === 'full';
 const display = 'QuizDisplay';
 const body = 'QuizSubtitle';
 const roboto = 'QuizButton';
@@ -254,10 +258,10 @@ const Tap: React.FC<{ x: number; y: number; at: number }> = ({ x, y, at }) => {
   return (
     <>
       {t >= at && [0, 1].map((k) => {
-        const q = Math.max(0, p - k * 0.25);
+        const q = Math.max(0, (p - k * 0.25) / (1 - k * 0.25));
         return <div key={k} style={{ position: 'absolute', left: x - 60 - q * 90, top: y - 60 - q * 90, width: 120 + q * 180, height: 120 + q * 180, borderRadius: '50%', border: `8px solid ${C.white}`, opacity: 1 - q }} />;
       })}
-      <svg style={{ position: 'absolute', left: x - 10 + (1 - come) * 140 + ease(t, at + 0.2, at + 0.45) * 120, top: y - 6 + (1 - come) * 160 + ease(t, at + 0.2, at + 0.45) * 140, opacity: 1 - ease(t, at + 0.25, at + 0.45) }} width={110} height={130} viewBox="0 0 100 120">
+      <svg style={{ position: 'absolute', left: x - 10 + (1 - come) * 140 + ease(t, at + 0.2, at + 0.45) * 120, top: y - 6 + (1 - come) * 160 + ease(t, at + 0.2, at + 0.45) * 140, opacity: 1 - ease(t, at + 0.25, at + 0.45) }} width={80} height={96} viewBox="0 0 100 120">
         <path d="M8 6 L8 92 L30 72 L46 110 L64 102 L48 66 L78 64 Z" fill={C.white} stroke={C.ink} strokeWidth={7} strokeLinejoin="round" />
       </svg>
     </>
@@ -358,7 +362,7 @@ const Pikir = () => {
   const t = useT();
   const c = CUE.pikir;
   const startFrame = Math.round(START.pikir * FPS);
-  const first = Math.round((START.pikir + c.c3) * FPS) - startFrame;
+  const first = COUNTDOWN - startFrame;
   const ticks = [first, first + FPS, first + 2 * FPS].map((frame) => frame / FPS);
   const k = ticks.filter((x) => t >= x).length;
   const n = Math.max(1, 3 - Math.max(0, k - 1));
@@ -391,6 +395,7 @@ const Ajak: React.FC<{ which: 'A' | 'B' }> = ({ which }) => {
   return (
     <>
       <Twinkle x={540} y={540} r={220} seed={isA ? 41 : 51} />
+      <Burst x={540} y={540} at={tapAt + 0.05} seed={isA ? 61 : 71} n={10} r={300} />
       <At y={560}><div style={{ ...drop(t, 0.05), scale: `${squash}` }}>{isA ? <YtLike dt={t - tapAt} /> : <YtSub dt={t - tapAt} />}</div></At>
       <div style={{ position: 'absolute', left: 820, top: 360, transform: `rotate(${12 + Math.sin(t * 3) * 4}deg) scale(${mini})` }}><Card label={which} value={isA ? A : B} size={170} /></div>
       <At y={920}><Word text={`PILIH ${which}?`} at={c.pilih - 0.15} size={160} color={isA ? C.white : C.yellow} /></At>
@@ -399,8 +404,7 @@ const Ajak: React.FC<{ which: 'A' | 'B' }> = ({ which }) => {
           ? <div style={{ display: 'flex', gap: 24 }}><Word text="TEKAN" at={c.tekan} size={130} /><Word text="LIKE!" at={c.cta} size={130} color={C.hotPink} /></div>
           : <Word text="SUBSCRIBE!" at={c.cta} size={130} color={C.mint} />}
       </At>
-      <Tap x={isA ? 360 : 540} y={575} at={tapAt} />
-      <Burst x={540} y={540} at={tapAt + 0.05} seed={isA ? 61 : 71} n={10} r={300} />
+      <Tap x={isA ? 345 : 385} y={612} at={tapAt} />
     </>
   );
 };
@@ -488,7 +492,6 @@ const Stage: React.FC<{ id: SceneId; bg: 'sun' | 'night' | 'pink' }> = ({ id, bg
 
 /* ---------- audio ---------- */
 type Hit = [number, string, number, number?]; // [abs second, file, volume, max seconds]
-const S = START;
 const c = CUE;
 // SFX stay under the voice: accents on the spoken anchor words, a riser under the last two seconds, the loud ones only after the last word.
 const SFX: Hit[] = [
@@ -512,19 +515,26 @@ const musicVol = (f: number) => {
   return 0.24 * dip * duck * out;
 };
 
-export const Quiz: React.FC = () => (
+export const timing = {
+  mode, voiceEnd: VOICE_END, countdown: [COUNTDOWN, COUNTDOWN + FPS, COUNTDOWN + 2 * FPS],
+  taps: [S.likeA + c.likeA.tekan, S.subB + c.subB.tekan].map(t => Math.round((t + .2) * FPS)),
+  scenes: SCENES.map(({id}) => ({id, from: Math.round(S[id] * FPS), end: Math.round((S[id] + DUR[id]) * FPS)})),
+};
+export const Quiz: React.FC<typeof timing> = () => (
   <AbsoluteFill style={{ background: C.ink }}>
-    {SCENES.map((s) => (
-      <Sequence key={s.id} from={Math.round(S[s.id] * FPS)} durationInFrames={Math.round((S[s.id] + DUR[s.id]) * FPS) - Math.round(S[s.id] * FPS)}>
-        <Stage id={s.id} bg={s.bg} />
+    {timing.scenes.map(({id, from, end}, i) => (
+      <Sequence key={id} from={from} durationInFrames={end - from}>
+        <Stage id={id} bg={SCENES[i].bg} />
       </Sequence>
     ))}
     <Audio src={staticFile('voice.wav')} />
+    {music && <>
     <Audio src={staticFile('sfx/beat.mp3')} loop volume={musicVol} />
     <Sequence from={Math.round((S.pikir - 0.2) * FPS)} durationInFrames={Math.round((DUR.pikir + 0.2) * FPS)}>
       <Audio src={staticFile('sfx/pad.mp3')} volume={(f: number) => 0.3 * interpolate(f, [0, 8, (DUR.pikir - 0.4) * FPS, (DUR.pikir + 0.2) * FPS], [0, 1, 1, 0], clamp)} />
     </Sequence>
-    {SFX.map(([t, f, v, max], i) => (
+    </>}
+    {effects && SFX.map(([t, f, v, max], i) => (
       <Sequence key={i} from={Math.max(0, Math.round(t * FPS))} durationInFrames={max ? Math.round(max * FPS) : undefined} layout="none">
         <Audio src={staticFile(`sfx/${f}`)} volume={v} />
       </Sequence>

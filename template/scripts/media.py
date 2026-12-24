@@ -52,7 +52,18 @@ def verify(path, size, fps, frames, report):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) == 2:
+    if len(sys.argv) == 3 and sys.argv[1] == 'sheet':
+        run = Path(sys.argv[2])
+        samples = json.loads((run / 'timing.json').read_text())['samples']
+        if len(samples) != 10 or sorted(set(samples)) != samples or not all(type(f) is int and f >= 0 for f in samples):
+            raise SystemExit('Periksa urutan frame contact sheet')
+        select = '+'.join(f'eq(n,{f})' for f in samples)
+        subprocess.run(['ffmpeg', '-nostdin', '-n', '-v', 'error', '-threads', '1', '-filter_threads', '1',
+            '-i', run / 'final.mp4', '-vf', f"select='{select}',scale=270:480,tile=5x2", '-frames:v', '1',
+            '-q:v', '2', run / 'contact-sheet.jpg'], check=True)
+        if not (run / 'contact-sheet.jpg').stat().st_size:
+            raise SystemExit('Contact sheet kosong')
+    elif len(sys.argv) == 2:
         print(normalize(sys.argv[1]))
     else:
         _, path, size, fps, frames, report = sys.argv

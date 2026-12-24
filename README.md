@@ -1,5 +1,7 @@
 # Kuis Anak untuk Muse
 
+Mode awal `voice-only` tidak membutuhkan musik atau efek. Ubah mode di src/audio.json hanya jika aset berizin tersedia. Jalankan `bash scripts/render.sh preview` untuk 10 frame dalam satu sesi browser, lalu `bash scripts/render.sh` untuk ekspor. Periksa timing.json, benchmark.json, qa.json dan contact-sheet.jpg di work/render.*/. Cache hanya untuk project lokal, jangan bagikan.
+
 Lihat [daftar aset dan status izin](template/ASET.md). Jalankan `python scripts/fonts.py` dari project setelah memuat production.env. Render masih 1080×1920, satu worker. Cek laporan `work/render.*/qa.json` sebelum membagikan hasil.
 
 Video kuis matematika SD dengan dua pilihan, narasi Indonesia dan subtitle per kata. Hasilnya MP4 vertikal 1080×1920 pada 30 fps. Target 27–32 detik. Soal dan kedua kartu tetap terlihat saat anak berpikir dan selama hitungan 3–2–1.

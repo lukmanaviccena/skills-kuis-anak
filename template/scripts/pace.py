@@ -29,11 +29,11 @@ def schedule(words):
         return index
 
     question, options, think = find('berapakah'), find('apakah'), find('jangan')
-    find('buru-buru')
+    buru = find('buru-buru')
     three, two, one = find('3'), find('2'), find('1')
     like, sub = find('kalau'), find('kalau')
     ending = find('subscribe') + 1
-    if not question or ending >= len(words) or [two, one, like] != [three+1, three+2, three+3]:
+    if not question or ending >= len(words) or three != buru+1 or [two, one, like] != [three+1, three+2, three+3]:
         raise ValueError('Periksa hook, urutan 3, 2, 1, Kalau dan kalimat penutup')
     # Angka memakai onset absolut. Jangan memangkas ucapan atau jeda panjang rekaman.
     changes = []
@@ -64,6 +64,10 @@ def schedule(words):
     for i, w in enumerate(words):
         samples += offsets.get(i, 0)
         result.append(dict(x=w['x'], t=round(w['t'] + samples/48000, 6), e=round(w['e'] + samples/48000, 6)))
+    t3 = result[three]['t']
+    if t3 - result[buru]['e'] < 1.99999 or any(abs(result[i]['t'] - t3 - delta) > .001
+            for i, delta in ((two, 1), (one, 2), (like, 3.12))):
+        raise ValueError('Periksa jeda berpikir, hitungan dan batas Like')
     return result, changes
 
 

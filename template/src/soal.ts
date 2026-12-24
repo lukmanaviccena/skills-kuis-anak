@@ -1,4 +1,5 @@
 // Jalankan scripts/pace.py untuk menyelaraskan public/voice.wav dan src/words.json.
+import { FPS } from './data';
 import WORDS from './words.json';
 
 export type Op = '+' | '-' | 'x' | ':';
@@ -62,7 +63,8 @@ const soal = { hasil: at(find('hasil', 'soal')), a: at(find(QUIZ.a, 'angka perta
 const iPil = find('apakah', 'awal pilihan');
 const pil = { A: at(find(A, 'pilihan A')), B: at(find(B, 'pilihan B')) };
 const iPik = find('jangan', 'awal pikir');
-const pik = { buru: at(find('buru-buru', 'buru-buru')), c3: at(find(3, 'hitung 3')), c2: at(find(2, 'hitung 2')), c1: at(find(1, 'hitung 1')) };
+const iBuru = find('buru-buru', 'buru-buru');
+const pik = { buru: at(iBuru), c3: at(find(3, 'hitung 3')), c2: at(find(2, 'hitung 2')), c1: at(find(1, 'hitung 1')) };
 const iLa = find('kalau', 'awal like');
 const la = { pilih: at(find('a', 'pilihan A')), tekan: at(find('tekan', 'tekan')), cta: at(find('like', 'like')) };
 const iSb = find('kalau', 'awal subscribe');
@@ -75,11 +77,16 @@ export const VOICE_END = W[W.length - 1].e;
 export const TAIL = 2;
 export const DURATION = VOICE_END + TAIL;
 
-if (pik.c3 - at(iPik) < 1.999 || Math.abs(pik.c2 - pik.c3 - 1) > .001 || Math.abs(pik.c1 - pik.c2 - 1) > .001 || at(iLa) - pik.c1 < 1.119) {
+if (pik.c3 - W[iBuru].e < 1.99999 || Math.abs(pik.c2 - pik.c3 - 1) > .001 || Math.abs(pik.c1 - pik.c2 - 1) > .001 || at(iLa) - pik.c1 < 1.119) {
   throw new Error('Jeda hitung mundur salah. Jalankan scripts/pace.py pada rekaman asli.');
 }
 const LEAD = 0.12; // cut lands just before the first word of each line
 const starts = [0, at(iSoal), at(iPil), at(iPik), at(iLa), at(iSb), at(iAk)].map((t, i) => (i ? t - LEAD : 0));
+export const COUNTDOWN = Math.round(pik.c3 * FPS);
+if ([pik.c2, pik.c1, starts[4]].some((t, i) => Math.abs(t - pik.c3 - i - 1) > .001)) {
+  throw new Error('Periksa waktu 3–2–1 dan awal Like.');
+}
+starts[4] = (COUNTDOWN + 3 * FPS) / FPS;
 export const START = {} as Record<SceneId, number>;
 export const DUR = {} as Record<SceneId, number>;
 SCENES.forEach((s, i) => { START[s.id] = starts[i]; DUR[s.id] = (starts[i + 1] ?? DURATION) - starts[i]; });

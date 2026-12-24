@@ -47,6 +47,47 @@ assert _n('tiga, dua, satu!') == '3, 2, 1!' and _n('tiga dua satu') == '3 2 1'
 assert _n('seratus empat puluh empat dibagi dua belas') == '144 dibagi 12'
 assert _n('seribu dua ratus sebelas') == '1211' and _n('tujuh dikali delapan') == '7 dikali 8'
 
+def align(words, script):
+    def key(x):
+        return x.lower().strip(' .,!?;:…').replace('buru-buru', 'buruburu')
+
+    expected = merge_numbers([dict(x=x, t=i, e=i+1) for i, x in enumerate(script.split())])
+    if not isinstance(words, list) or not all(isinstance(w, dict) and isinstance(w.get('x'), str) and
+            type(w.get('t')) in (int, float) and type(w.get('e')) in (int, float) and
+            0 <= w['t'] < w['e'] < float('inf') and (not i or w['t'] >= words[i-1]['t']) for i, w in enumerate(words)):
+        raise ValueError('Timestamp atau teks tidak valid')
+    if not expected:
+        raise ValueError('Naskah kosong')
+    result = []
+    i = 0
+    for ref in expected:
+        target = key(ref['x'])
+        pair = tuple(key(w['x']) for w in words[i:i+2])
+        if not pair:
+            raise ValueError(f'Transkrip berhenti sebelum {target}')
+        n = 1
+        if pair[0] == target:
+            pass
+        elif target == 'berapakah' and pair == ('berapa', 'kehasil'):
+            pass
+        elif target == 'hasil' and pair[0] == 'kehasil' and i and key(words[i-1]['x']) == 'berapa':
+            pass
+        elif target == 'buruburu' and pair == ('buruk', 'buruk'):
+            n = 2
+        elif target in ('buruburu', 'ditambah', 'dikurang', 'dikali', 'dibagi', 'berapakah', 'pilihanmu') and ''.join(pair) == target:
+            n = 2
+        else:
+            hint = 'Pisahkan A/B berdasarkan audio.' if pair[0] in ('pilihanmua', 'pilihanmub') else 'Periksa audio dan batas kata.'
+            raise ValueError(f'Kata transkrip {i+1}: {pair[0]} berbeda dari naskah {target}. {hint}')
+        if n == 2 or pair[0] != target:
+            print(f'Cek rekaman: {" ".join(pair[:n])} => {target} pada {words[i]["t"]:.2f}s', file=sys.stderr)
+        result.append(dict(x=ref['x'], t=words[i]['t'], e=words[i+n-1]['e']))
+        i += n
+    if i != len(words):
+        raise ValueError(f'Ada kata tambahan sejak kata transkrip {i+1}')
+    return result
+
+
 def transcribe(wav, model_dir):
     import soundfile as sf
     from faster_whisper import WhisperModel
@@ -62,13 +103,24 @@ def transcribe(wav, model_dir):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 4:
-        sys.exit('words.py <narasi.wav> <folder-model> <words.json>')
-    words = merge_numbers(transcribe(sys.argv[1], sys.argv[2]))
+    raw_mode = len(sys.argv) == 5 and sys.argv[1] == '--raw'
+    if raw_mode:
+        words = transcribe(sys.argv[2], sys.argv[3])
+    elif len(sys.argv) == 5 and sys.argv[1] == '--align':
+        try:
+            with open(sys.argv[2], encoding='utf-8-sig') as raw, open(sys.argv[3], encoding='utf-8-sig') as script:
+                words = align(merge_numbers(json.load(raw)), script.read())
+        except (ValueError, KeyError, TypeError, OSError, AttributeError) as err:
+            sys.exit(str(err))
+    elif len(sys.argv) == 4 and not sys.argv[1].startswith('--'):
+        words = merge_numbers(transcribe(sys.argv[1], sys.argv[2]))
+    else:
+        sys.exit('words.py [--raw] <narasi.wav> <folder-model> <words.json> atau --align <raw.json> <narasi.txt> <words.json>')
     if not words:
         sys.exit('Transkrip kosong. Periksa narasi.')
-    for w in words:
-        w['x'] = FIX.get(w['x'].lower(), w['x'])
-    with open(sys.argv[3], 'x', encoding='utf-8') as out:
+    if not raw_mode:
+        for w in words:
+            w['x'] = FIX.get(w['x'].lower(), w['x'])
+    with open(sys.argv[-1], 'x', encoding='utf-8') as out:
         json.dump(words, out, ensure_ascii=False, allow_nan=False, indent=2)
     print(' '.join(f"{w['x']}@{w['t']:.2f}" for w in words))
