@@ -20,7 +20,7 @@ mkdir -p work/tmp previews exports
 if [[ $action == render ]]; then run=$(mktemp -d work/render.XXXXXXXX); else run=$(mktemp -d previews/"$action".XXXXXXXX); fi
 echo "Folder hasil: $run" >&2
 export TMPDIR="$PWD/work/tmp" TMP="$PWD/work/tmp" TEMP="$PWD/work/tmp" QUIZ_RUN="$run"
-guard=("$py" scripts/guard.py 1024)
+guard=("$py" scripts/guard.py)
 QUIZ_STEP=tsc "${guard[@]}" node_modules/.bin/tsc --noEmit -p .
 QUIZ_STEP=bundle "${guard[@]}" node scripts/preview.cjs bundle "$run"
 QUIZ_STEP="$action-timeline" "${guard[@]}" node scripts/preview.cjs "$action" "$run" "$@"

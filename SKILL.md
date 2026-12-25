@@ -93,7 +93,7 @@ cd "$P/projects/kuis-7-kali-8"
 
 - Periksa audio hasilnya, terutama batas jeda dan hitungan. Jika terdengar kata terbelah, perbaiki waktu di assets/words.json, arsipkan kedua hasil pace, lalu ulangi. Jika hitungan asli lebih renggang dari satu detik, rekam ulang bagian itu. Jika rekaman panjang menyebabkan durasi di atas 32 detik, jangan memotong suara. Laporkan atau minta versi lebih ringkas.
 
-5. Periksa RAM dan hash browser sesuai state/browser-paths.json. Jangan menjalankan Whisper bersamaan dengan render. Jalankan dari project:
+5. Periksa hash browser sesuai state/browser-paths.json. Jangan menjalankan Whisper bersamaan dengan render. Jalankan dari project:
 
 ```bash
 set -euo pipefail
@@ -102,11 +102,11 @@ cd "$P/projects/kuis-7-kali-8"
 bash scripts/render.sh preview
 ```
 
-- Preview membuat 10 PNG dalam satu sesi browser: hook, soal, pilihan, berpikir, 3, 2, 1, dua ketukan tombol dan penutup. Untuk revisi gunakan misalnya `bash scripts/render.sh preview 24 60 75` atau `bash scripts/render.sh still 24`. Periksa juga menjelang akhir adegan yang direvisi. Cek teks tidak terpotong, ekspresi karakter sesuai, posisi angka dan subtitle terbaca. Hentikan jika RAM tidak aman. Jangan menurunkan resolusi tanpa persetujuan.
-- Bundling memerlukan RAM tersedia minimal 1.024 MiB, termasuk untuk still. Guard memeriksa ulang tiga kali, tiap 30 detik. Jangan lewati pemeriksaan saat VM sibuk. Cache ada di work/bundle-<hash> per project. Jangan mengedit cache. Jika rusak atau dependency CORE berubah, arsipkan cache lalu ulangi preview. Jangan salin work/ atau tautan bundle ke folder publik.
+- Preview membuat 10 PNG dalam satu sesi browser: hook, soal, pilihan, berpikir, 3, 2, 1, dua ketukan tombol dan penutup. Untuk revisi gunakan misalnya `bash scripts/render.sh preview 24 60 75` atau `bash scripts/render.sh still 24`. Periksa juga menjelang akhir adegan yang direvisi. Cek teks tidak terpotong, ekspresi karakter sesuai, posisi angka dan subtitle terbaca. Jangan menurunkan resolusi tanpa persetujuan.
+- Metrik VM opsional, hanya untuk laporan. Mulai tanpa ambang RAM, swap, CPU atau disk. Jangan menunggu atau menghentikan proses berdasarkan metrik tersebut. Cache ada di work/bundle-<hash> per project. Jangan mengedit cache. Jika rusak atau dependency CORE berubah, arsipkan cache lalu ulangi preview. Jangan salin work/ atau tautan bundle ke folder publik.
 - Jalankan **bash scripts/render.sh** untuk ekspor. Script memakai browser Remotion dari config/remotion.path, swangle, satu worker dan FFmpeg dengan target −14 LUFS. Jangan gunakan browser internal Muse atau mengunduh ulang browser. Bila browser gagal, laporkan kendala dan tawarkan versi native terpisah. Jangan menyebut fallback sebagai render Remotion.
 - Folder hasil berisi timing.json (batas frame akhir eksklusif, indeks mulai 0), benchmark.json (waktu dan nilai minimum RAM/swap per proses, RSS sesi tersampel tiap 0,5 detik di Linux, null bila tak terukur). RSS dapat menghitung memori bersama lebih dari sekali. Periksa cpu.max dan memory.max bila tersedia. Catat versi Remotion, SHA skill dari manifest installer bila ada, hash bundle dan perubahan project. Untuk ekspor, tinjau contact-sheet.jpg dari MP4 final dan qa.json. Pastikan awal Like tepat 90 frame setelah angka 3. Periksa juga frame sebelum dan saat setiap pergantian angka. Validasi timeline bukan pemeriksaan visual MP4.
-- Periksa hasil decode, metadata, sinkronisasi countdown dan volume. Tinjau work/render.*/qa.json. Script memeriksa hasil AAC sesudah normalisasi dua tahap, target −14 ±1 LUFS, puncak ≤−1,5 dBTP dan selisih maksimal satu frame. Tinjau freeze atau black frame di review sebelum mengirim. Guard memantau RAM, cgroup, swap dan disk untuk tiap proses, bukan pengganti pemeriksaan awal VM. Simpan judul, deskripsi dan 5–8 hashtag di exports/ tanpa jawaban. Salin hanya MP4 final dan berkas yang diminta ke ~/workspace/your_files/<slug>/. Untuk ZIP sumber sertakan aset, konfigurasi dan source, bukan node_modules, cache, work/ atau credential. Kerjakan batch berurutan.
+- Periksa hasil decode, metadata, sinkronisasi countdown dan volume. Tinjau work/render.*/qa.json. Script memeriksa hasil AAC sesudah normalisasi dua tahap, target −14 ±1 LUFS, puncak ≤−1,5 dBTP dan selisih maksimal satu frame. Tinjau freeze atau black frame di review sebelum mengirim. RAM dan swap hanya dicatat bila tersedia. Simpan judul, deskripsi dan 5–8 hashtag di exports/ tanpa jawaban. Salin hanya MP4 final dan berkas yang diminta ke ~/workspace/your_files/<slug>/. Untuk ZIP sumber sertakan aset, konfigurasi dan source, bukan node_modules, cache, work/ atau credential. Kerjakan batch berurutan.
 
 ## Mengubah tampilan
 - Warna hanya lewat token `C` di `src/data.ts` (TSX tanpa hex). Font: font lokal QuizDisplay untuk judul dan angka, Fredoka 700 untuk subtitle.
@@ -131,5 +131,5 @@ Siapkan PNG transparan 800×800 dengan karakter konsisten, badan menempel ke tep
 
 ## Alternatives for better results
 
-- Bila Tiny salah mengenali jangkar, perbaiki transkrip berdasarkan rekaman atau gunakan model lokal lain yang sudah teruji jika RAM cukup. Untuk suara baru, buat ulang timestamp dan periksa ketujuh adegan.
+- Bila Tiny salah mengenali jangkar, perbaiki transkrip berdasarkan rekaman atau gunakan model lokal lain yang sudah teruji. Untuk suara baru, buat ulang timestamp dan periksa ketujuh adegan.
 - Laporkan path video, metadata publik, hasil pemeriksaan, bagian yang belum ditonton atau didengar, dan kunci jawaban hanya kepada pengguna. Untuk YouTube, ingatkan pengguna menandai konten yang ditujukan kepada anak sebagai “Dibuat untuk anak-anak”. Jangan unggah otomatis.

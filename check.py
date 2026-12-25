@@ -11,6 +11,8 @@ import wave
 sys.dont_write_bytecode = True
 scripts = Path(__file__).resolve().parent / 'template/scripts'
 sys.path.insert(0, str(scripts))
+from unittest.mock import patch
+from guard import resources
 from pace import schedule
 from words import align, merge_numbers
 from fonts import install
@@ -25,10 +27,15 @@ assert json.loads((scripts.parent/'src/audio.json').read_text()) == {'mode':'voi
 with tempfile.TemporaryDirectory() as folder:
     source = Path(folder)
     for name in ('bundle', 'render'):
-        subprocess.run([sys.executable, scripts/'guard.py', '0', sys.executable, '-c', 'pass'], check=True,
+        subprocess.run([sys.executable, scripts/'guard.py', sys.executable, '-c', 'pass'], check=True,
                        env=dict(os.environ, QUIZ_RUN=folder, QUIZ_STEP=name))
     stats = json.loads((source/'benchmark.json').read_text())
     assert stats['bundle']['exitCode'] == stats['render']['exitCode'] == 0
+    with patch('guard.memory_sample', side_effect=PermissionError):
+        assert resources() == (None, None)
+    failed = subprocess.run([sys.executable, scripts/'guard.py', sys.executable, '-c', 'raise SystemExit(23)'],
+                            env=dict(os.environ, QUIZ_RUN=folder, QUIZ_STEP='failed'))
+    assert failed.returncode == json.loads((source/'benchmark.json').read_text())['failed']['exitCode'] == 23
     target = source / 'output'
     for font in ('Bangers-Regular.ttf', 'Fredoka[wght].ttf', 'Poppins-SemiBold.ttf'):
         (source / font).write_bytes(b'test')
